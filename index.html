@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F5A623">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="久坐提醒">
+<meta name="description" content="可爱电子宠物陪你健康办公，定时提醒起身活动">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>久坐提醒电子宠物</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --orange:#F5A623;--orange-l:#FFF0DC;--orange-m:#FFD99B;
+  --green:#4CAF7E;--green-l:#E8F7EF;--green-d:#2E7D55;
+  --red:#FF6B6B;--blue:#5B8DEF;--purple:#A78BFA;
+  --text:#3D2B1F;--text2:#8B6E5A;--text3:#C4A882;
+  --bg:#FFF8F0;--card:#FFFFFF;--border:#F0E4D4;
+  --shadow:0 4px 20px rgba(200,150,80,.12);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px)
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
+#app{height:100%;display:flex;flex-direction:column;max-width:430px;margin:0 auto;position:relative;overflow:hidden}
+
+/* NAV BAR */
+.navbar{flex-shrink:0;display:flex;background:var(--card);border-top:1px solid var(--border);padding-bottom:var(--safe-bot);order:2}
+.nav-btn{flex:1;padding:10px 4px 8px;border:none;background:transparent;font-size:11px;color:var(--text2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .2s}
+.nav-btn svg{width:24px;height:24px;stroke-width:1.8;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn.active{color:var(--orange)}
+.nav-btn .dot{width:4px;height:4px;border-radius:50%;background:var(--orange);opacity:0;transition:opacity .2s}
+.nav-btn.active .dot{opacity:1}
+
+/* PAGES */
+.pages{flex:1;overflow:hidden;order:1;position:relative}
+.page{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 16px;display:none;flex-direction:column;gap:12px}
+.page.active{display:flex}
+.page-inner{padding:0 16px;display:flex;flex-direction:column;gap:12px}
+
+/* STATUS BAR */
+.status-bar{padding:calc(var(--safe-top) + 12px) 16px 0;flex-shrink:0}
+.status-card{background:var(--card);border-radius:20px;padding:14px 16px;display:flex;align-items:center;gap:12px;border:1px solid var(--border);box-shadow:var(--shadow)}
+.pet-ava{width:48px;height:48px;border-radius:50%;background:var(--orange-l);display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid var(--orange-m);flex-shrink:0}
+.pet-info{flex:1;min-width:0}
+.pet-info h3{font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px}
+.lv-row{display:flex;align-items:center;gap:6px}
+.lv-tag{background:var(--orange);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;flex-shrink:0}
+.xp-bar{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.xp-fill{height:100%;background:linear-gradient(90deg,#F5A623,#FF8C42);border-radius:3px;transition:width .6s ease}
+.xp-txt{font-size:10px;color:var(--text3);flex-shrink:0}
+.heart-badge{display:flex;align-items:center;gap:3px;background:#FFF0F0;padding:5px 10px;border-radius:20px;flex-shrink:0}
+.heart-badge span{font-weight:700;font-size:13px;color:var(--red)}
+
+/* HOME */
+.bubble{background:var(--card);border-radius:16px 16px 16px 4px;padding:14px 16px;border:1px solid var(--border);font-size:14px;color:var(--text);line-height:1.6;box-shadow:var(--shadow)}
+.bubble .accent{color:var(--orange);font-size:18px;font-weight:700}
+
+.pet-stage{background:linear-gradient(155deg,#FFF6E8,#FFF0DC);border-radius:22px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;border:1px solid var(--orange-m);position:relative;min-height:200px}
+.pet-emoji{font-size:90px;animation:float 3s ease-in-out infinite;cursor:pointer;user-select:none;line-height:1}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.snack-btn{position:absolute;top:14px;right:14px;font-size:26px;cursor:pointer;transition:transform .15s;user-select:none}
+.snack-btn:active{transform:scale(1.3)}
+.walk-btn{margin-top:14px;background:var(--green);color:#fff;border:none;border-radius:50px;padding:14px 0;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(76,175,126,.35);width:100%;max-width:260px;transition:all .15s;letter-spacing:.5px}
+.walk-btn:active{transform:scale(.97)}
+.hint-row{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text2);font-size:12px;cursor:pointer;padding:2px 0}
+
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat-c{background:var(--card);border-radius:14px;padding:10px 6px 8px;text-align:center;border:1px solid var(--border)}
+.stat-c .si{font-size:20px}
+.stat-c .sv{font-size:13px;font-weight:700;color:var(--text);margin-top:2px}
+.stat-c .sl{font-size:9px;color:var(--text3);margin-top:1px}
+
+/* TODAY PROGRESS */
+.prog-card{background:var(--card);border-radius:16px;padding:14px 16px;border:1px solid var(--border);box-shadow:var(--shadow)}
+.prog-card h4{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:10px}
+.prog-ring-row{display:flex;align-items:center;gap:14px}
+.prog-ring{position:relative;width:70px;height:70px;flex-shrink:0}
+.prog-ring svg{transform:rotate(-90deg)}
+.prog-ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--text)}
+.prog-ring .val small{font-size:9px;color:var(--text3);font-weight:400}
+.prog-items{flex:1;display:flex;flex-direction:column;gap:6px}
+.prog-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text)}
+.prog-row .pi{font-size:14px;width:18px}
+.prog-row .pb{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-row .pf{height:100%;border-radius:2px;transition:width .6s ease}
+
+/* EXERCISE PAGE */
+.page-header{padding:calc(var(--safe-top) + 14px) 16px 0;flex-shrink:0}
+.page-header h2{font-size:20px;font-weight:700;color:var(--text)}
+.page-header p{font-size:12px;color:var(--text2);margin-top:2px}
+
+.ex-cats{display:flex;gap:7px;overflow-x:auto;padding:0 16px;scrollbar-width:none;flex-shrink:0}
+.ex-cats::-webkit-scrollbar{display:none}
+.cat-btn{background:var(--orange-l);border:1px solid var(--border);border-radius:20px;padding:7px 14px;font-size:12px;color:var(--text2);cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.cat-btn.active{background:var(--orange);color:#fff;border-color:var(--orange);font-weight:700}
+
+.ex-list{padding:0 16px;display:flex;flex-direction:column;gap:10px}
+.ex-card{background:var(--card);border-radius:16px;padding:12px 14px;border:1px solid var(--border);display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .2s;box-shadow:var(--shadow);active:scale(.98)}
+.ex-card:active{border-color:var(--orange);transform:scale(.99)}
+.ex-thumb{width:52px;height:52px;border-radius:12px;background:var(--orange-l);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+.ex-body{flex:1;min-width:0}
+.ex-body h4{font-size:14px;font-weight:700;color:var(--text);margin-bottom:2px}
+.ex-body p{font-size:11px;color:var(--text2);line-height:1.4}
+.ex-tags{display:flex;gap:5px;margin-top:5px}
+.tag{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:500}
+.tag.green{background:var(--green-l);color:var(--green-d)}
+.tag.orange{background:var(--orange-l);color:#B87D3A}
+.play-circle{width:34px;height:34px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.play-circle svg{width:16px;height:16px;fill:#fff;margin-left:2px}
+
+/* SETTINGS PAGE */
+.sec-label{font-size:12px;font-weight:700;color:var(--text2);letter-spacing:.5px;display:flex;align-items:center;gap:5px}
+.card-block{background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--border);box-shadow:var(--shadow)}
+.pet-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.pet-opt{background:var(--orange-l);border-radius:12px;padding:10px 2px 8px;text-align:center;cursor:pointer;border:2px solid transparent;transition:all .2s;position:relative}
+.pet-opt.sel{border-color:var(--orange);background:#fff}
+.pet-opt .pe{font-size:28px;line-height:1;display:block}
+.pet-opt .pn{font-size:10px;color:var(--text2);margin-top:4px;display:block}
+.pet-opt .ck{position:absolute;top:3px;right:3px;background:var(--green);color:#fff;border-radius:50%;width:14px;height:14px;display:flex;align-items:center;justify-content:center;font-size:8px}
+
+.ivl-btns{display:flex;gap:5px}
+.ivl-btn{flex:1;background:var(--orange-l);color:var(--text2);border:1px solid var(--border);border-radius:10px;padding:10px 2px;font-size:11px;font-family:inherit;cursor:pointer;transition:all .2s;font-weight:500;text-align:center}
+.ivl-btn.active{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
+
+.mode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mode-opt{background:var(--orange-l);border-radius:12px;padding:12px 4px 8px;text-align:center;cursor:pointer;border:2px solid transparent;transition:all .2s}
+.mode-opt.sel{border-color:var(--green);background:var(--green-l)}
+.mode-opt svg{width:22px;height:22px;stroke:var(--text2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mode-opt.sel svg{stroke:var(--green)}
+.mode-opt p{font-size:10px;color:var(--text2);margin-top:5px}
+.mode-opt.sel p{color:var(--green-d);font-weight:600}
+
+.eye-row{display:flex;align-items:center;gap:12px}
+.eye-time{font-size:30px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.eye-meta p{font-size:12px;color:var(--text2)}
+.eye-meta small{font-size:11px;color:var(--text3)}
+.start-eye-btn{margin-left:auto;background:var(--green);color:#fff;border:none;border-radius:50px;padding:9px 16px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+
+.notif-banner{background:var(--orange-l);border:1px solid var(--orange-m);border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px}
+.notif-banner p{font-size:12px;color:var(--text);flex:1;line-height:1.5}
+.notif-banner button{background:var(--orange);color:#fff;border:none;border-radius:20px;padding:7px 12px;font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap}
+
+/* GROWTH PAGE */
+.growth-hero{background:linear-gradient(135deg,#FF9D4D,#F5A623);border-radius:0 0 24px 24px;padding:calc(var(--safe-top) + 16px) 20px 24px;color:#fff;flex-shrink:0}
+.growth-hero .gh-pet{font-size:50px;text-align:center;margin-bottom:8px}
+.growth-hero h2{font-size:22px;font-weight:700;text-align:center}
+.growth-hero p{text-align:center;font-size:12px;opacity:.85;margin-top:3px}
+.xp-track{height:10px;background:rgba(255,255,255,.3);border-radius:5px;overflow:hidden;margin-top:12px}
+.xp-track-fill{height:100%;background:#fff;border-radius:5px;transition:width 1s ease}
+.xp-nums{display:flex;justify-content:space-between;font-size:11px;opacity:.8;margin-top:5px}
+
+.badge-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.bdg{background:var(--card);border-radius:12px;padding:10px 6px;text-align:center;border:1px solid var(--border)}
+.bdg .bi{font-size:28px;display:block;margin-bottom:5px}
+.bdg.locked .bi{filter:grayscale(1);opacity:.4}
+.bdg .bn{font-size:10px;color:var(--text);font-weight:600}
+.bdg .bd{font-size:9px;color:var(--text3);margin-top:1px}
+
+.hist-list{display:flex;flex-direction:column;gap:8px}
+.hist-item{background:var(--card);border-radius:12px;padding:11px 14px;border:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.hist-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+.hist-item p{font-size:13px;color:var(--text);flex:1}
+.hist-item time{font-size:11px;color:var(--text3)}
+
+/* EXERCISE DETAIL SHEET */
+.sheet-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-end}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);border-radius:22px 22px 0 0;width:100%;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 calc(20px + var(--safe-bot))}
+.sheet-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 16px}
+.sheet-head{padding:0 18px 14px;border-bottom:1px solid var(--border)}
+.sheet-close{float:right;background:var(--border);border:none;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;line-height:1}
+.sheet-emoji{font-size:64px;text-align:center;padding:18px 0 4px;display:block}
+.sheet-head h3{font-size:18px;font-weight:700;color:var(--text);clear:both}
+.sheet-head p{font-size:12px;color:var(--text2);margin-top:3px}
+.sheet-body{padding:14px 18px}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step{display:flex;gap:10px;padding:10px 12px;background:var(--bg);border-radius:10px;transition:background .3s,border .3s;border:1px solid transparent}
+.step.active{background:var(--orange-l);border-color:var(--orange-m)}
+.step-n{width:22px;height:22px;border-radius:50%;background:var(--orange);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-t{font-size:13px;color:var(--text);line-height:1.6}
+.ex-start-btn{width:calc(100% - 36px);margin:16px 18px 0;background:var(--green);color:#fff;border:none;border-radius:50px;padding:15px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(76,175,126,.35);transition:all .15s}
+.ex-start-btn:active{transform:scale(.98)}
+.timer-bar{margin:0 18px;height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:12px;display:none}
+.timer-fill{height:100%;background:var(--green);border-radius:3px;transition:width .5s linear;width:0%}
+
+/* ALARM POPUP */
+.alarm{display:none;position:fixed;bottom:calc(16px + var(--safe-bot));left:14px;right:14px;background:var(--card);border-radius:20px;padding:18px;z-index:300;box-shadow:0 8px 40px rgba(200,150,80,.3);border:1px solid var(--orange-m);flex-direction:row;gap:12px;align-items:flex-start}
+.alarm.show{display:flex;animation:slideUp .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.alarm-pet{font-size:48px;flex-shrink:0}
+.alarm-body{flex:1}
+.alarm-body h4{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px}
+.alarm-body p{font-size:12px;color:var(--text2);line-height:1.5}
+.alarm-acts{display:flex;gap:7px;margin-top:10px}
+.alarm-ok{flex:1;background:var(--green);color:#fff;border:none;border-radius:50px;padding:9px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
+.alarm-snz{background:var(--border);color:var(--text2);border:none;border-radius:50px;padding:9px 13px;font-size:12px;font-family:inherit;cursor:pointer}
+
+/* TOAST */
+.toast{position:fixed;top:calc(var(--safe-top) + 16px);left:50%;transform:translateX(-50%);background:rgba(40,30,20,.9);color:#fff;border-radius:20px;padding:10px 18px;font-size:13px;z-index:500;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1}
+
+/* INSTALL BANNER */
+.install-bar{background:linear-gradient(90deg,#F5A623,#FF8C42);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.install-bar p{flex:1;font-size:12px;line-height:1.4}
+.install-bar button{background:#fff;color:var(--orange);border:none;border-radius:20px;padding:7px 14px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+.install-bar .ib-close{background:transparent;color:rgba(255,255,255,.8);border:none;font-size:20px;cursor:pointer;padding:0;line-height:1;flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- INSTALL BANNER (shows on first visit) -->
+  <div class="install-bar" id="installBar" style="display:none">
+    <span style="font-size:22px">🐕</span>
+    <p>添加到主屏幕，像真正的App一样使用！</p>
+    <button onclick="installApp()">安装</button>
+    <button class="ib-close" onclick="document.getElementById('installBar').style.display='none'">×</button>
+  </div>
+
+  <!-- PAGES CONTAINER -->
+  <div class="pages">
+
+    <!-- HOME PAGE -->
+    <div class="page active" id="page-home">
+      <div class="status-bar">
+        <div class="status-card">
+          <div class="pet-ava" id="h-ava">🐕</div>
+          <div class="pet-info">
+            <h3 id="h-name">小柯基</h3>
+            <div class="lv-row">
+              <span class="lv-tag" id="h-lv">Lv.5</span>
+              <div class="xp-bar"><div class="xp-fill" id="h-xp" style="width:60%"></div></div>
+              <span class="xp-txt" id="h-xptxt">120/200</span>
+            </div>
+          </div>
+          <div class="heart-badge">❤️<span id="h-heart">236</span></div>
+        </div>
+      </div>
+      <div class="page-inner">
+        <div class="bubble" id="sit-bubble">
+          主人～已经坐了 <span class="accent" id="sit-min">0</span> 分钟啦！起来走一走吧！🐾
+        </div>
+        <div class="pet-stage">
+          <div class="snack-btn" onclick="feedPet()" title="喂零食">🍪</div>
+          <span id="pet-big" onclick="tapPet()" style="font-size:90px;animation:float 3s ease-in-out infinite;cursor:pointer;user-select:none;line-height:1">🐕</span>
+          <button class="walk-btn" onclick="doWalk()">🏃 我起来走走</button>
+        </div>
+        <div class="hint-row" onclick="goExercise()">
+          ▶ 5分钟活动建议
+        </div>
+        <div class="stats-grid">
+          <div class="stat-c"><div class="si">🏃</div><div class="sv" id="s-stand">0</div><div class="sl">提身次数</div></div>
+          <div class="stat-c"><div class="si">⏱️</div><div class="sv" id="s-min">0</div><div class="sl">活动分钟</div></div>
+          <div class="stat-c"><div class="si">👣</div><div class="sv" id="s-step">0</div><div class="sl">今日步数</div></div>
+          <div class="stat-c"><div class="si">🔥</div><div class="sv" id="s-kcal">0</div><div class="sl">消耗kcal</div></div>
+        </div>
+        <div class="prog-card">
+          <h4>📊 今日达成</h4>
+          <div class="prog-ring-row">
+            <div class="prog-ring">
+              <svg width="70" height="70" viewBox="0 0 70 70">
+                <circle cx="35" cy="35" r="28" fill="none" stroke="#F0E4D4" stroke-width="8"/>
+                <circle id="ring-arc" cx="35" cy="35" r="28" fill="none" stroke="#F5A623" stroke-width="8" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="70"/>
+              </svg>
+              <div class="val"><span id="ring-val">7</span><small>/ 8h</small></div>
+            </div>
+            <div class="prog-items">
+              <div class="prog-row"><span class="pi">🏃</span><span>提身次数</span><div class="pb"><div class="pf" id="pb-stand" style="width:70%;background:var(--green)"></div></div><span id="pv-stand">7/10</span></div>
+              <div class="prog-row"><span class="pi">💧</span><span>喝水提醒</span><div class="pb"><div class="pf" id="pb-water" style="width:50%;background:var(--blue)"></div></div><span id="pv-water">4/8</span></div>
+              <div class="prog-row"><span class="pi">👁️</span><span>眼保健操</span><div class="pb"><div class="pf" id="pb-eye" style="width:33%;background:var(--purple)"></div></div><span id="pv-eye">1/3</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXERCISE PAGE -->
+    <div class="page" id="page-exercise">
+      <div class="page-header">
+        <h2>🤸 运动教程</h2>
+        <p>久坐后的完美恢复方案，全网精选</p>
+      </div>
+      <div class="ex-cats" id="ex-cats"></div>
+      <div class="ex-list" id="ex-list"></div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <h2>⚙️ 提醒设置</h2>
+        <p>个性化你的宠物和提醒方式</p>
+      </div>
+      <div class="page-inner">
+        <div id="notif-banner" class="notif-banner" style="display:none">
+          <span style="font-size:22px">🔔</span>
+          <p>开启通知权限，离开App也能收到提醒！</p>
+          <button onclick="requestNotif()">开启</button>
+        </div>
+        <div class="sec-label">🐾 选择你的电子宠物</div>
+        <div class="card-block"><div class="pet-grid" id="pet-grid"></div></div>
+        <div class="sec-label">⏱️ 提醒间隔</div>
+        <div class="card-block"><div class="ivl-btns" id="ivl-btns">
+          <button class="ivl-btn" onclick="setIvl(30,this)">30分</button>
+          <button class="ivl-btn" onclick="setIvl(45,this)">45分</button>
+          <button class="ivl-btn active" onclick="setIvl(60,this)">60分</button>
+          <button class="ivl-btn" onclick="setIvl(90,this)">90分</button>
+          <button class="ivl-btn" onclick="setIvl(120,this)">120分</button>
+        </div></div>
+        <div class="sec-label">📱 提醒方式</div>
+        <div class="card-block">
+          <div class="mode-grid">
+            <div class="mode-opt sel" onclick="this.classList.toggle('sel')">
+              <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg>
+              <p>弹窗</p>
+            </div>
+            <div class="mode-opt" onclick="this.classList.toggle('sel')">
+              <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <p>声音</p>
+            </div>
+            <div class="mode-opt sel" onclick="this.classList.toggle('sel')">
+              <svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/><path d="M8 12h8M12 8v8"/></svg>
+              <p>震动</p>
+            </div>
+            <div class="mode-opt sel" onclick="this.classList.toggle('sel')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M12 14s-8 3-8 6h16c0-3-8-6-8-6z"/></svg>
+              <p>宠物动画</p>
+            </div>
+          </div>
+        </div>
+        <div class="sec-label">👁️ 眼保健操提醒</div>
+        <div class="card-block">
+          <p style="font-size:11px;color:var(--text3);margin-bottom:10px">每 2 小时提醒一次，已坚持 5 天</p>
+          <div class="eye-row">
+            <div>
+              <div class="eye-time" id="eye-next">--:--</div>
+              <div class="eye-meta"><p>下次提醒</p></div>
+            </div>
+            <button class="start-eye-btn" onclick="openExSheet(4)">立即开始</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GROWTH PAGE -->
+    <div class="page" id="page-growth">
+      <div class="growth-hero">
+        <div class="gh-pet" id="g-pet">🐕</div>
+        <h2 id="g-name">小柯基</h2>
+        <p>Lv.5 · 健康小达人</p>
+        <div class="xp-track"><div class="xp-track-fill" style="width:60%"></div></div>
+        <div class="xp-nums"><span>120 经验</span><span>升级还需 80</span></div>
+      </div>
+      <div class="page-inner" style="padding-top:14px">
+        <div class="sec-label">🏅 成就徽章</div>
+        <div class="badge-grid">
+          <div class="bdg"><span class="bi">🥇</span><div class="bn">首次达成</div><div class="bd">第一次起身</div></div>
+          <div class="bdg"><span class="bi">🔥</span><div class="bn">连续3天</div><div class="bd">3天不间断</div></div>
+          <div class="bdg locked"><span class="bi">⭐</span><div class="bn">累计20次</div><div class="bd">起身20次</div></div>
+          <div class="bdg locked"><span class="bi">💜</span><div class="bn">累计50次</div><div class="bd">起身50次</div></div>
+          <div class="bdg locked"><span class="bi">🏅</span><div class="bn">连续7天</div><div class="bd">一周达成</div></div>
+          <div class="bdg locked"><span class="bi">💎</span><div class="bn">百次大师</div><div class="bd">起身100次</div></div>
+          <div class="bdg locked"><span class="bi">🌟</span><div class="bn">健康达人</div><div class="bd">连续30天</div></div>
+          <div class="bdg locked"><span class="bi">👑</span><div class="bn">运动冠军</div><div class="bd">步数10000</div></div>
+        </div>
+        <div class="sec-label">📝 今日记录</div>
+        <div class="hist-list" id="hist-list"></div>
+      </div>
+    </div>
+
+  </div><!-- /pages -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="navbar">
+    <button class="nav-btn active" onclick="showPage('home',this)">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      首页<div class="dot"></div>
+    </button>
+    <button class="nav-btn" id="nav-ex" onclick="showPage('exercise',this)">
+      <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      运动<div class="dot"></div>
+    </button>
+    <button class="nav-btn" onclick="showPage('settings',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      设置<div class="dot"></div>
+    </button>
+    <button class="nav-btn" onclick="showPage('growth',this)">
+      <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      成长<div class="dot"></div>
+    </button>
+  </nav>
+
+</div><!-- /app -->
+
+<!-- EXERCISE SHEET -->
+<div class="sheet-bg" id="sheet-bg" onclick="closeSheet(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <button class="sheet-close" onclick="closeSheetDirect()">×</button>
+      <span class="sheet-emoji" id="sh-emoji">🧘</span>
+      <h3 id="sh-title">运动教程</h3>
+      <p id="sh-sub">适合久坐人群</p>
+    </div>
+    <div class="sheet-body">
+      <div class="steps" id="sh-steps"></div>
+      <div class="timer-bar" id="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+      <button class="ex-start-btn" id="sh-btn" onclick="startEx()">开始练习 ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- ALARM -->
+<div class="alarm" id="alarm">
+  <div class="alarm-pet" id="a-pet">🐕</div>
+  <div class="alarm-body">
+    <h4>⏰ 时间到啦！</h4>
+    <p id="a-msg">你已经坐了很久了，起来走一走，活动一下身体吧！</p>
+    <div class="alarm-acts">
+      <button class="alarm-ok" onclick="dismissAlarm()">知道啦 ✓</button>
+      <button class="alarm-snz" onclick="snooze()">5分钟后</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== DATA ===== */
+const PETS=[
+  {e:'🐕',n:'小柯基'},{e:'🐱',n:'小奶猫'},{e:'🐰',n:'小兔子'},
+  {e:'🐧',n:'小企鹅'},{e:'🦕',n:'小恐龙'}
+];
+const EX=[
+  {id:0,cat:'neck',e:'🧘',n:'颈部放松',d:'缓解颈椎紧张，改善头痛头晕',dur:'3分钟',diff:'简单',
+   steps:['坐直腰背，双肩自然下沉放松，深呼吸3次','头部缓慢向右侧倾斜，感受左侧颈部拉伸，保持20-30秒','回正后换左侧倾斜，同样保持20-30秒','下颌缓慢靠向胸口，感受颈后拉伸，保持20秒','抬头望向天花板，拉伸颈前肌肉，保持15秒','轻柔转动颈部，顺时针逆时针各绕3圈']},
+  {id:1,cat:'shoulder',e:'🤸',n:'肩部舒展',d:'打开圆肩，释放肩背酸痛',dur:'3分钟',diff:'简单',
+   steps:['坐直，双手自然放于膝上，肩膀放松','双肩同时向上提起，保持3秒后用力放松落下，重复10次','双手交叉放在背后，胸部前挺打开胸腔，保持20秒','左臂伸直横跨胸前，右手固定肘部缓慢推压，保持20秒','换右臂横跨，左手推压，保持20秒','双手交叉向头顶延伸，拉长整个背部，保持15秒']},
+  {id:2,cat:'waist',e:'🏃',n:'腰部拉伸',d:'缓解腰部僵硬，舒展脊柱',dur:'4分钟',diff:'中等',
+   steps:['坐椅子三分之一处，双脚平踩地面，腰背挺直','双手放左膝上，缓慢扭转上身向左看，保持20-30秒','回正后换右侧扭转，保持20-30秒','双手放膝盖，配合呼吸弓背像猫一样拱起脊背，保持10秒','挺胸抬头伸展脊背，循环猫式5次','起身原地踏步30秒，彻底活动腰部']},
+  {id:3,cat:'leg',e:'🦵',n:'腿部活动',d:'促进下肢循环，防止久坐水肿',dur:'4分钟',diff:'简单',
+   steps:['坐姿，一条腿脚踝搭在另一侧膝盖上，挺背保持30秒','换另一侧，同样保持30秒','双脚平踩地，反复踮起脚跟放下，重复15次','大腿交替抬高踏步，持续30秒','站起来，原地踏步走20步','轻轻晃动双腿，促进血液回流']},
+  {id:4,cat:'eye',e:'👁️',n:'眼保健操',d:'缓解视疲劳，预防近视加深',dur:'5分钟',diff:'简单',
+   steps:['闭眼，双手食指中指轻压眼眶穴位，顺时针按摩8圈','睁眼，眼球缓慢向上看2秒，再向下，重复4次','眼球向左右各慢慢转动4次','眼球顺时针旋转4圈，再逆时针4圈','双掌摩擦发热后捂住眼睛，用掌心温热放松30秒','望向窗外远处绿色植物或天空，持续20秒放松']},
+  {id:5,cat:'shoulder',e:'💪',n:'背部伸展',d:'改善驼背含胸，增强背部力量',dur:'3分钟',diff:'中等',
+   steps:['坐直，双手十指交叉，掌心向外推向正前方','感受肩胛骨外展拉伸，保持20秒','松开后双手举过头顶，向上延伸拉长，保持15秒','左手向头顶，右手向下，侧弯拉伸右侧腰，保持20秒','换另一侧侧弯，保持20秒','做5次深呼吸，配合扩胸动作完成']},
+];
+const CATS=[{k:'all',l:'全部'},
+  {k:'neck',l:'🦒 颈部'},{k:'shoulder',l:'💪 肩背'},
+  {k:'waist',l:'🏋️ 腰部'},{k:'leg',l:'🦵 腿部'},{k:'eye',l:'👁️ 眼睛'}];
+
+/* ===== STATE ===== */
+let state={
+  pet:0, xp:120, maxXp:200, lv:5, heart:236,
+  interval:60, sitSec:0, stands:0, actMin:0, steps:0, kcal:0,
+  exHistory:[], curEx:null, exRunning:false, exStep:0, exTimer:null,
+  alarmTO:null
+};
+
+function save(){try{localStorage.setItem('sr_state',JSON.stringify(state))}catch(e){}}
+function load(){try{const d=localStorage.getItem('sr_state');if(d){const p=JSON.parse(d);state={...state,...p}}}catch(e){}}
+
+/* ===== INIT ===== */
+load();
+window.addEventListener('DOMContentLoaded',()=>{
+  renderPetGrid();
+  renderCats();
+  renderExList('all');
+  renderHistory();
+  updateAllUI();
+  updateEyeTime();
+  startSitTimer();
+  showInstallHint();
+  checkNotifPerm();
+  scheduleAlarm();
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+});
+
+/* ===== UI UPDATE ===== */
+function updateAllUI(){
+  const p=PETS[state.pet];
+  ['h-ava','pet-big','a-pet','g-pet'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=p.e;
+  });
+  ['h-name','g-name'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=p.n;
+  });
+  document.getElementById('h-lv').textContent='Lv.'+state.lv;
+  document.getElementById('h-xp').style.width=(state.xp/state.maxXp*100)+'%';
+  document.getElementById('h-xptxt').textContent=state.xp+'/'+state.maxXp;
+  document.getElementById('h-heart').textContent=state.heart;
+  document.getElementById('s-stand').textContent=state.stands;
+  document.getElementById('s-min').textContent=state.actMin;
+  document.getElementById('s-step').textContent=state.steps.toLocaleString();
+  document.getElementById('s-kcal').textContent=state.kcal;
+  updateBubble();
+}
+
+function updateBubble(){
+  const m=Math.floor(state.sitSec/60);
+  document.getElementById('sit-min').textContent=m;
+  let msg='';
+  if(m<30) msg=`主人，已经坐了 <span class="accent">${m}</span> 分钟，继续加油！💪`;
+  else if(m<60) msg=`主人～已经坐了 <span class="accent">${m}</span> 分钟啦！快起来走一走吧！🐾`;
+  else msg=`主人！你已经久坐 <span class="accent">${m}</span> 分钟了！快起来活动吧！🚨`;
+  document.getElementById('sit-bubble').innerHTML=msg;
+}
+
+/* ===== SIT TIMER ===== */
+let sitInterval_=null;
+function startSitTimer(){
+  if(sitInterval_) clearInterval(sitInterval_);
+  sitInterval_=setInterval(()=>{
+    state.sitSec++;
+    updateBubble();
+  },1000);
+}
+
+/* ===== PET GRID ===== */
+function renderPetGrid(){
+  document.getElementById('pet-grid').innerHTML=PETS.map((p,i)=>`
+    <div class="pet-opt${i===state.pet?' sel':''}" onclick="selectPet(${i})">
+      ${i===state.pet?'<div class="ck">✓</div>':''}
+      <span class="pe">${p.e}</span><span class="pn">${p.n}</span>
+    </div>
+  `).join('');
+}
+function selectPet(i){
+  state.pet=i; save(); renderPetGrid(); updateAllUI();
+  toast('已换上'+PETS[i].n+'！');
+}
+
+/* ===== EXERCISE ===== */
+function renderCats(){
+  document.getElementById('ex-cats').innerHTML=CATS.map((c,i)=>
+    `<button class="cat-btn${i===0?' active':''}" onclick="filterCat('${c.k}',this)">${c.l}</button>`
+  ).join('');
+}
+function filterCat(k,btn){
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderExList(k);
+}
+function renderExList(cat){
+  const list=cat==='all'?EX:EX.filter(e=>e.cat===cat);
+  document.getElementById('ex-list').innerHTML=list.map(e=>`
+    <div class="ex-card" onclick="openExSheet(${e.id})">
+      <div class="ex-thumb">${e.e}</div>
+      <div class="ex-body">
+        <h4>${e.n}</h4>
+        <p>${e.d}</p>
+        <div class="ex-tags">
+          <span class="tag green">⏱ ${e.dur}</span>
+          <span class="tag orange">${e.diff}</span>
+        </div>
+      </div>
+      <div class="play-circle">
+        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </div>
+    </div>
+  `).join('');
+}
+function goExercise(){
+  showPage('exercise',document.getElementById('nav-ex'));
+}
+
+let sheetEx=null,sheetTimer=null,sheetStep=0,sheetRunning=false;
+function openExSheet(id){
+  sheetEx=EX[id];
+  document.getElementById('sh-emoji').textContent=sheetEx.e;
+  document.getElementById('sh-title').textContent=sheetEx.n;
+  document.getElementById('sh-sub').textContent='适合久坐人群 · '+sheetEx.dur;
+  document.getElementById('sh-steps').innerHTML=sheetEx.steps.map((s,i)=>`
+    <div class="step" id="step-${i}">
+      <div class="step-n">${i+1}</div>
+      <div class="step-t">${s}</div>
+    </div>
+  `).join('');
+  document.getElementById('sh-btn').textContent='开始练习 ▶';
+  document.getElementById('sh-btn').onclick=startEx;
+  document.getElementById('timer-bar').style.display='none';
+  document.getElementById('timer-fill').style.width='0%';
+  sheetRunning=false; sheetStep=0;
+  if(sheetTimer) clearInterval(sheetTimer);
+  document.getElementById('sheet-bg').classList.add('open');
+}
+function startEx(){
+  sheetRunning=true; sheetStep=0;
+  document.getElementById('sh-btn').textContent='完成练习 ✓';
+  document.getElementById('sh-btn').onclick=finishEx;
+  document.getElementById('timer-bar').style.display='block';
+  highlightStep(0);
+  const total=sheetEx.steps.length*15;
+  let elapsed=0;
+  if(sheetTimer) clearInterval(sheetTimer);
+  sheetTimer=setInterval(()=>{
+    elapsed++;
+    document.getElementById('timer-fill').style.width=(elapsed/total*100)+'%';
+    if(elapsed%15===0 && elapsed/15<sheetEx.steps.length){
+      sheetStep++;
+      highlightStep(sheetStep);
+    }
+    if(elapsed>=total){ clearInterval(sheetTimer); finishEx(); }
+  },1000);
+}
+function highlightStep(i){
+  document.querySelectorAll('.step').forEach((el,idx)=>{
+    el.classList.toggle('active',idx===i);
+  });
+}
+function finishEx(){
+  if(sheetTimer) clearInterval(sheetTimer);
+  sheetRunning=false;
+  closeSheetDirect();
+  addXP(15);
+  const rec={t:sheetEx.n,time:new Date().toLocaleTimeString('zh',{hour:'2-digit',minute:'2-digit'})};
+  state.exHistory.unshift(rec);
+  if(state.exHistory.length>10) state.exHistory.pop();
+  state.actMin+=parseInt(sheetEx.dur);
+  save(); renderHistory(); updateAllUI();
+  toast(sheetEx.n+'完成！+15经验值 🎉');
+}
+function closeSheet(e){if(e.target===document.getElementById('sheet-bg'))closeSheetDirect();}
+function closeSheetDirect(){
+  document.getElementById('sheet-bg').classList.remove('open');
+  if(sheetTimer) clearInterval(sheetTimer);
+}
+
+/* ===== HISTORY ===== */
+function renderHistory(){
+  const base=[
+    {t:'起身走动5分钟',time:'10:00'},{t:'完成眼保健操',time:'11:00'},
+    {t:'肩部舒展练习',time:'12:30'},{t:'起身走动5分钟',time:'13:00'}
+  ];
+  const list=[...state.exHistory,...base].slice(0,8);
+  document.getElementById('hist-list').innerHTML=list.map(r=>`
+    <div class="hist-item">
+      <div class="hist-dot"></div>
+      <p>${r.t}</p>
+      <time>${r.time}</time>
+    </div>
+  `).join('');
+}
+
+/* ===== WALK ===== */
+function doWalk(){
+  state.stands++;
+  state.sitSec=0;
+  state.steps+=Math.floor(300+Math.random()*200);
+  state.kcal+=Math.floor(12+Math.random()*8);
+  addXP(20);
+  dismissAlarm();
+  toast('太棒了！起来活动 🏃 +20经验值');
+  updateAllUI(); save();
+  scheduleAlarm();
+}
+
+/* ===== PET INTERACTIONS ===== */
+function tapPet(){
+  const el=document.getElementById('pet-big');
+  const faces=['😊','🥰','😄','🤩','😘'];
+  el.style.animation='none';
+  el.textContent=faces[Math.floor(Math.random()*faces.length)];
+  state.heart+=1; save();
+  document.getElementById('h-heart').textContent=state.heart;
+  setTimeout(()=>{el.textContent=PETS[state.pet].e;el.style.animation='float 3s ease-in-out infinite';},800);
+  toast('好开心！❤️ +1');
+}
+function feedPet(){
+  state.heart+=5; save();
+  document.getElementById('h-heart').textContent=state.heart;
+  toast('喂零食！心情值 +5 🍪');
+}
+
+/* ===== XP ===== */
+function addXP(n){
+  state.xp+=n;
+  while(state.xp>=state.maxXp){
+    state.xp-=state.maxXp; state.lv++; state.maxXp=Math.floor(state.maxXp*1.3);
+    setTimeout(()=>toast('🎉 升级啦！已达到 Lv.'+state.lv),100);
+  }
+  save(); updateAllUI();
+}
+
+/* ===== ALARM ===== */
+function scheduleAlarm(){
+  if(state.alarmTO) clearTimeout(state.alarmTO);
+  state.alarmTO=setTimeout(showAlarm, state.interval*60*1000);
+}
+function showAlarm(){
+  const m=Math.floor(state.sitSec/60);
+  document.getElementById('a-msg').textContent=`你已经坐了 ${m} 分钟了，起来走一走，活动一下身体吧！`;
+  document.getElementById('alarm').classList.add('show');
+  if(navigator.vibrate) navigator.vibrate([300,100,300]);
+  sendBrowserNotif(`${PETS[state.pet].n}提醒你`,`已久坐${m}分钟！起来走走吧 🐾`);
+}
+function dismissAlarm(){
+  document.getElementById('alarm').classList.remove('show');
+}
+function snooze(){
+  dismissAlarm();
+  state.alarmTO=setTimeout(showAlarm,5*60*1000);
+  toast('好的，5分钟后再提醒你～');
+}
+
+/* ===== INTERVAL ===== */
+function setIvl(min,btn){
+  document.querySelectorAll('.ivl-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.interval=min; save();
+  scheduleAlarm();
+  toast(`提醒间隔：${min}分钟`);
+}
+
+/* ===== EYE TIME ===== */
+function updateEyeTime(){
+  const now=new Date();
+  now.setHours(now.getHours()+2);
+  document.getElementById('eye-next').textContent=
+    String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+}
+
+/* ===== NOTIFICATION ===== */
+function checkNotifPerm(){
+  if('Notification' in window && Notification.permission==='default'){
+    document.getElementById('notif-banner').style.display='flex';
+  }
+}
+function requestNotif(){
+  Notification.requestPermission().then(p=>{
+    document.getElementById('notif-banner').style.display='none';
+    if(p==='granted') toast('通知已开启！');
+    else toast('可在浏览器设置中手动开启通知');
+  });
+}
+function sendBrowserNotif(title,body){
+  if('Notification' in window && Notification.permission==='granted'){
+    new Notification(title,{body,icon:'icons/icon-192.png'});
+  }
+}
+
+/* ===== INSTALL ===== */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById('installBar').style.display='flex';
+});
+function installApp(){
+  if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; }
+  document.getElementById('installBar').style.display='none';
+}
+function showInstallHint(){
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+  const isStandalone=window.matchMedia('(display-mode:standalone)').matches;
+  if(isIOS&&!isStandalone&&!localStorage.getItem('ios_hint')){
+    localStorage.setItem('ios_hint','1');
+    setTimeout(()=>toast('💡 点击Safari底部分享按钮 → 添加到主屏幕'),2000);
+  }
+}
+
+/* ===== NAVIGATION ===== */
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ===== TOAST ===== */
+let toastTO=null;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTO);
+  toastTO=setTimeout(()=>el.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>

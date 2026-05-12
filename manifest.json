@@ -1,0 +1,36 @@
+{
+  "name": "久坐提醒电子宠物",
+  "short_name": "久坐提醒",
+  "description": "可爱电子宠物陪你健康办公，定时提醒起身活动",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FFF8F0",
+  "theme_color": "#F5A623",
+  "orientation": "portrait",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["health", "lifestyle"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "我起来走走",
+      "short_name": "走走",
+      "description": "记录起身活动",
+      "url": "./?action=walk",
+      "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]
+    }
+  ]
+}
